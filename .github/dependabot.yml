@@ -1,51 +1,86 @@
 version: 2
+
 updates:
+  # Gradle dependencies for every microservice (each service has its own Gradle build)
   - package-ecosystem: gradle
-    directory: "/api-gateway"
+    directories:
+      - "/api-gateway"
+      - "/auth-service"
+      - "/dlt-replay-service"
+      - "/notification-service"
+      - "/order-service"
+      - "/payment-service"
     schedule:
       interval: daily
-      time: '05:00'
+      time: "05:00"
       timezone: Asia/Jakarta
-    open-pull-requests-limit: 10
-  - package-ecosystem: gradle
-    directory: "/auth-service"
-    schedule:
-      interval: daily
-      time: '05:00'
-      timezone: Asia/Jakarta
-    open-pull-requests-limit: 10
-  - package-ecosystem: gradle
-    directory: "/dlt-replay-service"
-    schedule:
-      interval: daily
-      time: '05:00'
-      timezone: Asia/Jakarta
-    open-pull-requests-limit: 10
-  - package-ecosystem: gradle
-    directory: "/notification-service"
-    schedule:
-      interval: daily
-      time: '05:00'
-      timezone: Asia/Jakarta
-    open-pull-requests-limit: 10
-  - package-ecosystem: gradle
-    directory: "/order-service"
-    schedule:
-      interval: daily
-      time: '05:00'
-      timezone: Asia/Jakarta
-    open-pull-requests-limit: 10
-  - package-ecosystem: gradle
-    directory: "/payment-service"
-    schedule:
-      interval: daily
-      time: '05:00'
-      timezone: Asia/Jakarta
-    open-pull-requests-limit: 10
-  - package-ecosystem: "github-actions"
+    open-pull-requests-limit: 15
+    labels:
+      - dependencies
+      - gradle
+      - java
+    commit-message:
+      prefix: "chore"
+      include: scope
+    groups:
+      spring-boot:
+        patterns:
+          - "org.springframework.boot*"
+          - "io.spring.dependency-management*"
+      spring-cloud:
+        patterns:
+          - "org.springframework.cloud*"
+      kafka:
+        patterns:
+          - "org.springframework.kafka*"
+          - "org.apache.kafka*"
+      testing:
+        patterns:
+          - "org.junit*"
+          - "org.mockito*"
+          - "org.assertj*"
+          - "org.testcontainers*"
+          - "*test*"
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # GitHub Actions used by CI workflows
+  - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: "daily"
-      time: '05:00'
+      interval: weekly
+      day: monday
+      time: "05:00"
       timezone: Asia/Jakarta
     open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - github_actions
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Infrastructure images in docker-compose.yml (Kafka, MySQL, Redis, ...)
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Asia/Jakarta
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - docker
+    commit-message:
+      prefix: "chore(docker)"
+    ignore:
+      # Keep Confluent Platform on 7.x (ZooKeeper-based setup)
+      - dependency-name: "confluentinc/*"
+        update-types:
+          - version-update:semver-major
