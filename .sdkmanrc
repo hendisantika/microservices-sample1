@@ -1,0 +1,3 @@
+# Enable auto-env through the sdkman_auto_env config
+# Run `sdk env install` then `sdk env` to switch to the pinned JDK
+java=25.0.1-tem
