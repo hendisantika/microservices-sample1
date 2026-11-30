@@ -1,6 +1,10 @@
 # Production-Grade Microservices Patterns with Spring Boot 4
 
-![Java CI with Gradle](https://github.com/hendisantika/microservices-sample1/workflows/Java%20CI%20with%20Gradle/badge.svg)
+![Java CI with Gradle](https://github.com/hendisantika/microservices-sample1/actions/workflows/gradle.yml/badge.svg)
+![Java](https://img.shields.io/badge/Java-25-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.5-6DB33F?logo=springboot)
+![Gradle](https://img.shields.io/badge/Gradle-9.4.1-02303A?logo=gradle)
+![Dependabot](https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot)
 
 Event-driven, production-focused microservices architecture using Java 25 and Spring Boot 4. Focus areas: failure
 handling, idempotency, retry, dead-letter topics (DLT) and safe recovery. This repository validates proven
@@ -173,9 +177,10 @@ Prevents duplicate orders, double payments, corrupted saga state.
 
  Layer         | Technology                     
 ---------------|--------------------------------
- Language      | Java 25                        
- Framework     | Spring Boot 4                  
- Gateway       | Spring Cloud Gateway (WebFlux) 
+ Language      | Java 25 (LTS, Temurin)         
+ Framework     | Spring Boot 4.0.5              
+ Gateway       | Spring Cloud Gateway (WebFlux) - Spring Cloud 2025.1.0 
+ Build         | Gradle 9.4.1 (Wrapper) + Java toolchain 
  Messaging     | Apache Kafka                   
  Security      | Spring Security + JWT          
  Persistence   | MySQL                          
@@ -206,9 +211,21 @@ bleeding-edge framework features.
 
 ## Prerequisites
 
-- **Java 25** - Temurin or compatible JDK
+- **Java 25** - Temurin or compatible JDK (every service declares a Gradle toolchain `JavaLanguageVersion.of(25)`)
 - **Docker** & **Docker Compose** - For infrastructure (Kafka, MySQL, Redis)
-- **Gradle 8.x** - Included via Gradle Wrapper
+- **Gradle 9.4.1** - Included via Gradle Wrapper (no local install needed)
+
+### Setting up JDK 25
+
+The repository ships a [`.sdkmanrc`](.sdkmanrc) that pins Temurin 25. With [SDKMAN!](https://sdkman.io):
+
+```bash
+sdk env install   # install the pinned JDK (first time only)
+sdk env           # switch the current shell to JDK 25
+java -version     # should print 25
+```
+
+Alternatively, point `JAVA_HOME` at any JDK 25 installation.
 
 ---
 
@@ -343,16 +360,35 @@ curl http://localhost:8098/actuator/health
 This project uses **GitHub Actions** for continuous integration:
 
 - **Workflow**: `.github/workflows/gradle.yml`
-- **Build Strategy**: Matrix build for all 6 microservices in parallel
+- **JDK**: Temurin **25** via `actions/setup-java`
+- **Triggers**: push & pull request to `main`, plus manual `workflow_dispatch`
+- **Build Strategy**: Matrix build for all 6 microservices in parallel (`fail-fast: false`)
 - **Test Execution**: Runs unit and integration tests with embedded dependencies
-- **Dependency Scanning**: Automated dependency graph submission via Dependabot
+- **Dependency Graph**: Submitted on pushes to `main` via `gradle/actions/dependency-submission`
 
 ### Workflow Features
 
 - ✅ Parallel builds for faster feedback
 - ✅ Independent service validation
-- ✅ Automated dependency updates
-- ✅ Build caching for improved performance
+- ✅ Gradle caching & wrapper validation via `gradle/actions/setup-gradle`
+- ✅ Stale PR runs cancelled automatically (`concurrency`)
+- ✅ Job timeouts to avoid hung builds
+- ✅ Test reports uploaded as artifacts when a build fails
+
+---
+
+## Dependency Management (Dependabot)
+
+Dependabot is configured in `.github/dependabot.yml`:
+
+| Ecosystem | Scope | Schedule (Asia/Jakarta) | Grouping |
+|-----------|-------|-------------------------|----------|
+| `gradle` | All 6 services (single `directories` entry) | Daily 05:00 | `spring-boot`, `spring-cloud`, `kafka`, `testing`, `minor-and-patch` |
+| `github-actions` | Workflows in `.github/workflows` | Weekly, Monday 05:00 | All actions in one PR |
+| `docker-compose` | Infrastructure images in `docker-compose.yml` | Weekly, Monday 05:00 | Per image (Confluent major bumps ignored) |
+
+Pull requests are labelled (`dependencies`, `gradle`, `java`, `github_actions`, `docker`) and use conventional
+commit prefixes such as `chore(deps): ...` and `ci(deps): ...`.
 
 ### Build Status
 
@@ -371,8 +407,10 @@ microservices-sample1/
 ├── order-service/         # Saga initiator & order management
 ├── payment-service/       # Payment processing & ledger
 ├── .github/
+│   ├── dependabot.yml     # Automated dependency updates
 │   └── workflows/
-│       └── gradle.yml     # CI/CD pipeline
+│       └── gradle.yml     # CI/CD pipeline (JDK 25)
+├── .sdkmanrc              # Pinned JDK 25 for local development
 └── docker-compose.yml     # Infrastructure setup
 ```
 
