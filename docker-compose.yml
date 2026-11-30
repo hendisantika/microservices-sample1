@@ -24,7 +24,7 @@ services:
   # Kafka - Event Streaming Platform
   # ==========================================
   kafka:
-    image: confluentinc/cp-kafka:7.6.0
+    image: confluentinc/cp-kafka:7.9.11
     container_name: kafka
     depends_on:
       zookeeper:
